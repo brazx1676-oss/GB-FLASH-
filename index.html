@@ -1,0 +1,1250 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GB FLASH — Mobilidade em Guaiúba - CE</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        flash: {
+                            yellow: '#FACC15',
+                            amber: '#F59E0B',
+                            dark: '#0A0A0B',
+                            card: '#141417',
+                            surface: '#1C1C21',
+                            border: '#2A2A32'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0A0A0B;
+            color: #F4F4F5;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0A0A0B; }
+        ::-webkit-scrollbar-thumb { background: #2A2A32; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #FACC15; }
+        
+        /* Pulse radar animation */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.9; }
+            100% { transform: scale(2.4); opacity: 0; }
+        }
+        .pulse-ring::before {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 9999px;
+            border: 2px solid #FACC15;
+            animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- Modal Container (para visualização de CNH/Selfie e detalhes) -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[90] hidden items-center justify-center p-4" onclick="closeModal()">
+        <div id="modal-content" class="bg-flash-card border border-flash-border rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 shadow-2xl" onclick="event.stopPropagation()"></div>
+    </div>
+
+    <!-- Main App Shell -->
+    <div id="app" class="flex-1 flex flex-col w-full max-w-md mx-auto md:max-w-5xl md:px-4">
+        
+        <!-- Header (mostrado quando logado) -->
+        <header id="app-header" class="hidden sticky top-0 z-40 bg-flash-dark/90 backdrop-blur-md border-b border-flash-border px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-flash-yellow to-flash-amber flex items-center justify-center text-black shadow-lg shadow-yellow-500/20">
+                    <i data-lucide="zap" class="w-5 h-5 fill-black"></i>
+                </div>
+                <div>
+                    <h1 class="font-black text-base tracking-tight leading-none">GB <span class="text-flash-yellow">FLASH</span></h1>
+                    <p class="text-[11px] text-zinc-400 flex items-center gap-1 mt-0.5">
+                        <i data-lucide="map-pin" class="w-3 h-3 text-flash-yellow"></i> Guaiúba - CE
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div id="header-user-badge" class="flex items-center gap-2 bg-flash-surface border border-flash-border rounded-full py-1 pl-1 pr-3">
+                    <img id="header-avatar" src="" alt="Avatar" class="w-7 h-7 rounded-full object-cover bg-zinc-800 border border-flash-yellow/40">
+                    <span id="header-name" class="text-xs font-semibold truncate max-w-[100px]">Usuário</span>
+                </div>
+                <button onclick="logout()" title="Sair" class="p-2 rounded-xl bg-flash-surface hover:bg-red-500/20 hover:text-red-400 border border-flash-border transition-colors">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- VIEW: AUTH (LOGIN / CADASTRO) -->
+        <main id="view-auth" class="flex-1 flex flex-col justify-center p-4 py-8 md:py-12 max-w-md mx-auto w-full">
+            <!-- Brand Hero -->
+            <div class="text-center mb-7">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-flash-yellow to-flash-amber text-black shadow-2xl shadow-yellow-500/25 mb-4">
+                    <i data-lucide="zap" class="w-9 h-9 fill-black"></i>
+                </div>
+                <h1 class="text-3xl font-black tracking-tight">GB <span class="text-flash-yellow">FLASH</span></h1>
+                <p class="text-xs text-zinc-400 mt-1.5 flex items-center justify-center gap-1.5">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-flash-yellow"></i>
+                    Mobilidade urbana exclusiva para Guaiúba - CE
+                </p>
+            </div>
+
+            <!-- Auth Card -->
+            <div class="bg-flash-card border border-flash-border rounded-3xl p-5 shadow-2xl">
+                <!-- Tabs -->
+                <div class="grid grid-cols-3 gap-1.5 bg-flash-dark p-1.5 rounded-2xl mb-6 border border-flash-border">
+                    <button type="button" onclick="switchAuthTab('login')" id="tab-login" class="py-2.5 text-xs font-bold rounded-xl transition-all bg-flash-yellow text-black">
+                        Entrar
+                    </button>
+                    <button type="button" onclick="switchAuthTab('register-passenger')" id="tab-register-passenger" class="py-2.5 text-xs font-bold rounded-xl transition-all text-zinc-400 hover:text-white">
+                        Passageiro
+                    </button>
+                    <button type="button" onclick="switchAuthTab('register-driver')" id="tab-register-driver" class="py-2.5 text-xs font-bold rounded-xl transition-all text-zinc-400 hover:text-white">
+                        Motorista
+                    </button>
+                </div>
+
+                <!-- FORM: LOGIN -->
+                <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">E-mail</label>
+                        <div class="relative">
+                            <i data-lucide="mail" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="email" id="login-email" required placeholder="seu@email.com"
+                                class="w-full bg-flash-dark border border-flash-border rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow transition-colors">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Senha</label>
+                        <div class="relative">
+                            <i data-lucide="lock" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="password" id="login-password" required placeholder="••••••••"
+                                class="w-full bg-flash-dark border border-flash-border rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow transition-colors">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-flash-yellow to-flash-amber text-black font-extrabold text-sm hover:brightness-110 active:scale-[0.98] transition-all shadow-lg shadow-yellow-500/20 flex items-center justify-center gap-2">
+                        <span>Acessar Aplicativo</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <!-- FORM: CADASTRO PASSAGEIRO -->
+                <form id="form-register-passenger" onsubmit="handleRegisterPassenger(event)" class="space-y-3.5 hidden">
+                    <div class="flex items-center gap-3 bg-flash-dark border border-flash-border rounded-2xl p-3">
+                        <img id="pass-avatar-preview" src="https://placehold.co/80x80/1C1C21/FACC15?text=Foto" class="w-14 h-14 rounded-full object-cover border-2 border-flash-border shrink-0">
+                        <div class="flex-1">
+                            <label class="block text-xs font-semibold text-white mb-1">Foto de Perfil</label>
+                            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-flash-surface hover:bg-zinc-700 border border-flash-border text-xs font-medium cursor-pointer transition-colors">
+                                <i data-lucide="camera" class="w-3.5 h-3.5 text-flash-yellow"></i>
+                                Escolher foto
+                                <input type="file" id="pass-photo" accept="image/*" class="hidden" onchange="previewImage(this, 'pass-avatar-preview')">
+                            </label>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Nome completo</label>
+                        <input type="text" id="pass-name" required placeholder="Ex: Maria Silva"
+                            class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">E-mail</label>
+                            <input type="email" id="pass-email" required placeholder="maria@email.com"
+                                class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Telefone / WhatsApp</label>
+                            <input type="tel" id="pass-phone" required placeholder="(85) 99999-9999"
+                                class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Crie uma senha</label>
+                        <input type="password" id="pass-password" required minlength="6" placeholder="Mínimo 6 caracteres"
+                            class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow">
+                    </div>
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-flash-yellow to-flash-amber text-black font-extrabold text-sm hover:brightness-110 active:scale-[0.98] transition-all shadow-lg shadow-yellow-500/20">
+                        Criar Conta de Passageiro
+                    </button>
+                </form>
+
+                <!-- FORM: CADASTRO MOTORISTA -->
+                <form id="form-register-driver" onsubmit="handleRegisterDriver(event)" class="space-y-3.5 hidden">
+                    <div class="bg-flash-yellow/10 border border-flash-yellow/30 rounded-xl p-2.5 text-[11px] text-flash-yellow flex items-start gap-2">
+                        <i data-lucide="shield-check" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                        <span>Novos motoristas em Guaiúba passam por validação da CNH e Selfie pelo administrador antes de aceitar corridas.</span>
+                    </div>
+
+                    <!-- Uploads Grid -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="flex flex-col items-center gap-1.5 bg-flash-dark border border-dashed border-flash-border hover:border-flash-yellow rounded-xl p-2 cursor-pointer transition-colors text-center">
+                            <img id="drv-avatar-preview" src="https://placehold.co/80x80/1C1C21/FACC15?text=Perfil" class="w-12 h-12 rounded-full object-cover">
+                            <span class="text-[10px] font-semibold text-zinc-300">Foto Perfil*</span>
+                            <input type="file" id="drv-photo" accept="image/*" required class="hidden" onchange="previewImage(this, 'drv-avatar-preview')">
+                        </label>
+                        <label class="flex flex-col items-center gap-1.5 bg-flash-dark border border-dashed border-flash-border hover:border-flash-yellow rounded-xl p-2 cursor-pointer transition-colors text-center">
+                            <img id="drv-cnh-preview" src="https://placehold.co/80x80/1C1C21/FACC15?text=CNH" class="w-12 h-12 rounded-lg object-cover">
+                            <span class="text-[10px] font-semibold text-zinc-300">Foto CNH*</span>
+                            <input type="file" id="drv-cnh" accept="image/*" required class="hidden" onchange="previewImage(this, 'drv-cnh-preview')">
+                        </label>
+                        <label class="flex flex-col items-center gap-1.5 bg-flash-dark border border-dashed border-flash-border hover:border-flash-yellow rounded-xl p-2 cursor-pointer transition-colors text-center">
+                            <img id="drv-selfie-preview" src="https://placehold.co/80x80/1C1C21/FACC15?text=Selfie" class="w-12 h-12 rounded-full object-cover">
+                            <span class="text-[10px] font-semibold text-zinc-300">Selfie Verif.*</span>
+                            <input type="file" id="drv-selfie" accept="image/*" required class="hidden" onchange="previewImage(this, 'drv-selfie-preview')">
+                        </label>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Nome completo</label>
+                        <input type="text" id="drv-name" required placeholder="Ex: João Oliveira"
+                            class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">E-mail</label>
+                            <input type="email" id="drv-email" required placeholder="joao@email.com"
+                                class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Telefone</label>
+                            <input type="tel" id="drv-phone" required placeholder="(85) 98888-8888"
+                                class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Veículo / Modelo</label>
+                            <input type="text" id="drv-vehicle" required placeholder="Ex: Onix"
+                                class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Cor do Veículo</label>
+                            <input type="text" id="drv-color" required placeholder="Ex: Preto"
+                                class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Placa</label>
+                        <input type="text" id="drv-plate" required placeholder="ABC-1D23"
+                            class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white uppercase placeholder-zinc-600 focus:outline-none focus:border-flash-yellow">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Chave PIX (para receber viagens)</label>
+                        <input type="text" id="drv-pix" required placeholder="CPF, Celular, E-mail ou Chave Aleatória"
+                            class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Crie uma senha</label>
+                        <input type="password" id="drv-password" required minlength="6" placeholder="Mínimo 6 caracteres"
+                            class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-flash-yellow">
+                    </div>
+
+                    <!-- Termo Obrigatório da Taxa -->
+                    <label class="flex items-start gap-2.5 bg-flash-dark border border-flash-border rounded-xl p-3 cursor-pointer hover:border-flash-yellow/60 transition-colors">
+                        <input type="checkbox" id="drv-terms" required class="mt-0.5 w-4 h-4 accent-yellow-400 shrink-0">
+                        <span class="text-[11px] leading-relaxed text-zinc-300">
+                            Declaro que li e aceito pagar a taxa de <strong class="text-flash-yellow">R$ 0,75 por viagem</strong> realizada pelo aplicativo GB FLASH, comprometendo-me a quitar o valor total acumulado toda <strong class="text-white">sexta-feira às 13:00</strong>.
+                        </span>
+                    </label>
+
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-flash-yellow to-flash-amber text-black font-extrabold text-sm hover:brightness-110 active:scale-[0.98] transition-all shadow-lg shadow-yellow-500/20">
+                        Enviar Cadastro para Análise
+                    </button>
+                </form>
+            </div>
+        </main>
+
+        <!-- VIEW: PASSAGEIRO -->
+        <main id="view-passenger" class="hidden flex-1 p-4 space-y-5 pb-12">
+            <!-- Sub-header info -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-flash-card border border-flash-border rounded-2xl p-4">
+                <div class="flex items-center gap-3">
+                    <img id="pass-dash-avatar" src="" class="w-12 h-12 rounded-full object-cover border-2 border-flash-yellow">
+                    <div>
+                        <h2 class="font-bold text-base">Olá, <span id="pass-dash-name">Passageiro</span>!</h2>
+                        <p class="text-xs text-zinc-400">Para onde vamos em <strong class="text-flash-yellow">Guaiúba - CE</strong> hoje?</p>
+                    </div>
+                </div>
+                <div class="text-right bg-flash-dark px-3.5 py-2 rounded-xl border border-flash-border">
+                    <p class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Tarifa Atual</p>
+                    <p class="text-xs font-bold text-flash-yellow">Base <span id="pass-rate-base">R$ 4,00</span> + <span id="pass-rate-km">R$ 2,50</span>/km</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                <!-- Coluna Esquerda: Solicitar Corrida -->
+                <div class="md:col-span-7 space-y-4">
+                    <!-- Simulador de Mapa Estilizado de Guaiúba -->
+                    <div class="relative bg-flash-card border border-flash-border rounded-3xl overflow-hidden h-56 flex items-center justify-center">
+                        <!-- Grid de mapa -->
+                        <div class="absolute inset-0 opacity-20" style="background-image: linear-gradient(#FACC15 1px, transparent 1px), linear-gradient(90deg, #FACC15 1px, transparent 1px); background-size: 28px 28px;"></div>
+                        <!-- Estradas simuladas CE-060 -->
+                        <svg class="absolute inset-0 w-full h-full opacity-40" viewBox="0 0 400 220" preserveAspectRatio="none">
+                            <path d="M -20 180 Q 120 140 200 110 T 420 40" stroke="#FACC15" stroke-width="5" fill="none" stroke-dasharray="10 6"/>
+                            <path d="M 80 -10 Q 150 90 200 110 T 290 230" stroke="#52525B" stroke-width="3" fill="none"/>
+                        </svg>
+                        <!-- Pontos de referência -->
+                        <div class="relative z-10 text-center">
+                            <div class="relative inline-flex items-center justify-center w-12 h-12 rounded-full bg-flash-yellow/20 border-2 border-flash-yellow pulse-ring mb-2">
+                                <i data-lucide="navigation" class="w-5 h-5 text-flash-yellow fill-flash-yellow"></i>
+                            </div>
+                            <div class="bg-flash-dark/90 backdrop-blur border border-flash-border rounded-xl px-3.5 py-1.5 shadow-xl">
+                                <p class="text-xs font-bold text-white" id="map-route-label">Guaiúba - CE • CE-060</p>
+                                <p class="text-[11px] text-flash-yellow font-semibold" id="map-distance-badge">Selecione origem e destino</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card de Seleção de Corrida -->
+                    <div id="passenger-request-card" class="bg-flash-card border border-flash-border rounded-3xl p-5 space-y-4">
+                        <h3 class="font-bold text-sm flex items-center gap-2">
+                            <i data-lucide="route" class="w-4 h-4 text-flash-yellow"></i>
+                            Calcular Corrida (Somente Guaiúba - CE)
+                        </h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs text-zinc-400 mb-1">Origem (Local de embarque)</label>
+                                <select id="ride-origin" onchange="calculateRidePrice()" class="w-full bg-flash-dark border border-flash-border rounded-xl py-3 px-3.5 text-sm text-white focus:outline-none focus:border-flash-yellow">
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-zinc-400 mb-1">Destino</label>
+                                <select id="ride-dest" onchange="calculateRidePrice()" class="w-full bg-flash-dark border border-flash-border rounded-xl py-3 px-3.5 text-sm text-white focus:outline-none focus:border-flash-yellow">
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Resumo do Valor -->
+                        <div class="bg-flash-dark border border-flash-border rounded-2xl p-4 flex items-center justify-between">
+                            <div>
+                                <p class="text-[11px] text-zinc-400">Distância estimada</p>
+                                <p class="text-lg font-extrabold text-white" id="calc-distance">0.0 km</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-[11px] text-zinc-400">Valor estimado</p>
+                                <p class="text-2xl font-black text-flash-yellow" id="calc-price">R$ 0,00</p>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="requestRide()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-flash-yellow to-flash-amber text-black font-extrabold text-sm hover:brightness-110 active:scale-[0.98] transition-all shadow-lg shadow-yellow-500/20 flex items-center justify-center gap-2">
+                            <i data-lucide="zap" class="w-4 h-4 fill-black"></i>
+                            <span>Solicitar GB FLASH Agora</span>
+                        </button>
+                    </div>
+
+                    <!-- Card de Corrida Ativa (mostrado durante uma corrida) -->
+                    <div id="passenger-active-ride" class="hidden bg-flash-card border-2 border-flash-yellow rounded-3xl p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span id="active-ride-status-badge" class="px-3 py-1 rounded-full bg-flash-yellow/20 text-flash-yellow text-xs font-bold">Procurando motorista...</span>
+                            <span id="active-ride-price" class="font-black text-lg text-flash-yellow">R$ 0,00</span>
+                        </div>
+                        <div class="text-xs space-y-1.5 bg-flash-dark p-3.5 rounded-xl border border-flash-border">
+                            <p><span class="text-zinc-500">De:</span> <strong id="active-ride-origin"></strong></p>
+                            <p><span class="text-zinc-500">Para:</span> <strong id="active-ride-dest"></strong></p>
+                            <p><span class="text-zinc-500">Distância:</span> <strong id="active-ride-km"></strong></p>
+                        </div>
+                        <div id="active-ride-driver-box" class="hidden bg-flash-surface border border-flash-border rounded-2xl p-3.5 space-y-3">
+                            <div class="flex items-center gap-3">
+                                <img id="active-driver-avatar" src="" class="w-12 h-12 rounded-full object-cover border border-flash-yellow">
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-bold text-sm truncate" id="active-driver-name">Motorista</p>
+                                    <p class="text-xs text-zinc-400" id="active-driver-car">Veículo • Placa</p>
+                                </div>
+                            </div>
+                            <div class="bg-flash-dark border border-flash-yellow/30 rounded-xl p-3 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-[10px] text-zinc-400 uppercase font-semibold">Chave PIX do Motorista</p>
+                                    <p class="text-xs font-mono font-bold text-flash-yellow truncate" id="active-driver-pix"></p>
+                                </div>
+                                <button onclick="copyDriverPix()" class="px-3 py-1.5 rounded-lg bg-flash-yellow text-black text-xs font-bold shrink-0 hover:brightness-110">
+                                    Copiar PIX
+                                </button>
+                            </div>
+                        </div>
+                        <button id="btn-cancel-ride" onclick="cancelActiveRide()" class="w-full py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-400 text-xs font-bold transition-colors">
+                            Cancelar Corrida
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Coluna Direita: Histórico do Passageiro -->
+                <div class="md:col-span-5">
+                    <div class="bg-flash-card border border-flash-border rounded-3xl p-5">
+                        <h3 class="font-bold text-sm flex items-center gap-2 mb-4">
+                            <i data-lucide="history" class="w-4 h-4 text-flash-yellow"></i>
+                            Histórico de Viagens
+                        </h3>
+                        <div id="passenger-history-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- VIEW: MOTORISTA -->
+        <main id="view-driver" class="hidden flex-1 p-4 space-y-5 pb-12">
+            <!-- Status Banner -->
+            <div id="driver-status-banner" class="rounded-2xl p-4 border flex items-start gap-3"></div>
+
+            <!-- Resumo Perfil & Financeiro -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-flash-card border border-flash-border rounded-2xl p-4 flex items-center gap-3">
+                    <img id="drv-dash-avatar" src="" class="w-14 h-14 rounded-full object-cover border-2 border-flash-yellow shrink-0">
+                    <div class="min-w-0">
+                        <h2 class="font-bold text-sm truncate" id="drv-dash-name">Motorista</h2>
+                        <p class="text-xs text-zinc-400 truncate" id="drv-dash-vehicle"></p>
+                        <p class="text-[11px] text-flash-yellow font-mono truncate mt-0.5">PIX: <span id="drv-dash-pix"></span></p>
+                    </div>
+                </div>
+                <div class="bg-flash-card border border-flash-border rounded-2xl p-4">
+                    <p class="text-[11px] text-zinc-400 font-medium">Corridas Concluídas</p>
+                    <p class="text-2xl font-black text-white mt-1" id="drv-stat-rides">0</p>
+                    <p class="text-[11px] text-emerald-400 mt-0.5">Lucro líquido: <strong id="drv-stat-earnings">R$ 0,00</strong></p>
+                </div>
+                <div class="bg-flash-card border border-flash-yellow/40 rounded-2xl p-4">
+                    <p class="text-[11px] text-zinc-400 font-medium">Taxa do App Acumulada (R$ 0,75/corrida)</p>
+                    <p class="text-2xl font-black text-flash-yellow mt-1" id="drv-stat-fee">R$ 0,00</p>
+                    <p class="text-[10px] text-zinc-400 mt-0.5 flex items-center gap-1">
+                        <i data-lucide="calendar-clock" class="w-3 h-3 text-flash-yellow"></i>
+                        Pagamento toda sexta-feira às 13:00
+                    </p>
+                </div>
+            </div>
+
+            <!-- Área de Corridas (bloqueada se não aprovado) -->
+            <div class="bg-flash-card border border-flash-border rounded-3xl p-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h3 class="font-bold text-sm flex items-center gap-2">
+                        <i data-lucide="radar" class="w-4 h-4 text-flash-yellow"></i>
+                        Solicitações em Guaiúba - CE
+                    </h3>
+                    <button id="btn-simulate-ride" onclick="simulateIncomingRide()" class="px-3.5 py-2 rounded-xl bg-flash-yellow text-black text-xs font-bold hover:brightness-110 transition-all flex items-center gap-1.5">
+                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                        Simular Nova Corrida
+                    </button>
+                </div>
+                <div id="driver-rides-list" class="space-y-3"></div>
+            </div>
+        </main>
+
+        <!-- VIEW: ADMINISTRADOR -->
+        <main id="view-admin" class="hidden flex-1 p-4 space-y-5 pb-12">
+            <!-- Admin Stats -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="bg-flash-card border border-flash-border rounded-2xl p-4">
+                    <p class="text-[11px] text-zinc-400">Motoristas</p>
+                    <p class="text-2xl font-black text-white mt-1" id="admin-stat-drivers">0</p>
+                </div>
+                <div class="bg-flash-card border border-flash-border rounded-2xl p-4">
+                    <p class="text-[11px] text-zinc-400">Pendentes</p>
+                    <p class="text-2xl font-black text-amber-400 mt-1" id="admin-stat-pending">0</p>
+                </div>
+                <div class="bg-flash-card border border-flash-border rounded-2xl p-4">
+                    <p class="text-[11px] text-zinc-400">Corridas Totais</p>
+                    <p class="text-2xl font-black text-white mt-1" id="admin-stat-rides">0</p>
+                </div>
+                <div class="bg-flash-card border border-flash-yellow/40 rounded-2xl p-4">
+                    <p class="text-[11px] text-zinc-400">Taxas a Receber</p>
+                    <p class="text-2xl font-black text-flash-yellow mt-1" id="admin-stat-fees">R$ 0,00</p>
+                    <p class="text-[10px] text-zinc-500">Sexta-feira às 13:00</p>
+                </div>
+            </div>
+
+            <!-- Configuração de Tarifa por KM -->
+            <div class="bg-flash-card border border-flash-border rounded-3xl p-5">
+                <h3 class="font-bold text-sm flex items-center gap-2 mb-4">
+                    <i data-lucide="settings" class="w-4 h-4 text-flash-yellow"></i>
+                    Configuração de Valores Variáveis (Guaiúba - CE)
+                </h3>
+                <form onsubmit="savePricing(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Tarifa Base (R$)</label>
+                        <input type="number" step="0.10" min="0" id="admin-base-fare" required
+                            class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white focus:outline-none focus:border-flash-yellow">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Valor por KM (R$)</label>
+                        <input type="number" step="0.10" min="0.50" id="admin-price-km" required
+                            class="w-full bg-flash-dark border border-flash-border rounded-xl py-2.5 px-3.5 text-sm text-white focus:outline-none focus:border-flash-yellow">
+                    </div>
+                    <button type="submit" class="py-2.5 px-4 rounded-xl bg-flash-yellow text-black font-extrabold text-sm hover:brightness-110 transition-all">
+                        Salvar Tarifas
+                    </button>
+                </form>
+            </div>
+
+            <!-- Lista de Motoristas para Validação -->
+            <div class="bg-flash-card border border-flash-border rounded-3xl p-5">
+                <h3 class="font-bold text-sm flex items-center gap-2 mb-4">
+                    <i data-lucide="users" class="w-4 h-4 text-flash-yellow"></i>
+                    Validação de Motoristas (CNH e Selfie)
+                </h3>
+                <div id="admin-drivers-list" class="space-y-3"></div>
+            </div>
+
+            <!-- Relatório Financeiro por Motorista -->
+            <div class="bg-flash-card border border-flash-border rounded-3xl p-5">
+                <h3 class="font-bold text-sm flex items-center gap-2 mb-1">
+                    <i data-lucide="wallet" class="w-4 h-4 text-flash-yellow"></i>
+                    Relatório Financeiro por Motorista (R$ 0,75/viagem)
+                </h3>
+                <p class="text-[11px] text-zinc-400 mb-4">Vencimento do valor total acumulado toda <strong class="text-white">sexta-feira às 13:00</strong>.</p>
+                <div id="admin-finance-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Passageiros e Histórico Geral de Corridas -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-flash-card border border-flash-border rounded-3xl p-5">
+                    <h3 class="font-bold text-sm flex items-center gap-2 mb-4">
+                        <i data-lucide="user-check" class="w-4 h-4 text-flash-yellow"></i>
+                        Passageiros Cadastrados
+                    </h3>
+                    <div id="admin-passengers-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+                </div>
+                <div class="bg-flash-card border border-flash-border rounded-3xl p-5">
+                    <h3 class="font-bold text-sm flex items-center gap-2 mb-4">
+                        <i data-lucide="history" class="w-4 h-4 text-flash-yellow"></i>
+                        Histórico Geral de Corridas
+                    </h3>
+                    <div id="admin-rides-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ============================================================
+        // CONSTANTES E CONFIGURAÇÃO INTERNA (CREDENCIAL OCULTA)
+        // ============================================================
+        const APP_FEE_PER_RIDE = 0.75;
+        const _ADMIN_CFG = {
+            e: 'Adminbraz@gmaail.com',
+            p: '010588.Ak'
+        };
+
+        // Bairros e localidades reais de Guaiúba - CE com coordenadas relativas aproximadas (em km a partir do Centro)
+        const GUAIUBA_LOCATIONS = [
+            { id: 'centro', name: 'Centro (Praça da Matriz)', x: 0, y: 0 },
+            { id: 'conj-hab', name: 'Conjunto Habitacional', x: 1.5, y: 0.9 },
+            { id: 'agua-verde', name: 'Água Verde', x: 5.2, y: 1.8 },
+            { id: 'itacima', name: 'Itacima', x: -3.5, y: 4.1 },
+            { id: 'bau', name: 'Baú', x: 2.8, y: -3.6 },
+            { id: 'dourado', name: 'Dourado', x: -6.1, y: -2.2 },
+            { id: 'sao-jeronimo', name: 'São Jerônimo', x: 1.9, y: 2.4 },
+            { id: 'cajueiro', name: 'Cajueiro', x: 3.3, y: 0.5 },
+            { id: 'coqueirinho', name: 'Coqueirinho', x: 4.0, y: -2.0 },
+            { id: 'nova-guaiuba', name: 'Nova Guaiúba', x: 1.1, y: -1.4 },
+            { id: 'pinheiro', name: 'Pinheiro', x: -2.4, y: 1.7 },
+            { id: 'estacao', name: 'Bairro da Estação', x: -0.9, y: -0.8 }
+        ];
+
+        // ============================================================
+        // PERSISTÊNCIA (LOCALSTORAGE)
+        // ============================================================
+        const KEYS = {
+            USERS: 'gbflash_users_v1',
+            RIDES: 'gbflash_rides_v1',
+            PRICING: 'gbflash_pricing_v1',
+            SESSION: 'gbflash_session_v1'
+        };
+
+        function getUsers() { return JSON.parse(localStorage.getItem(KEYS.USERS) || '[]'); }
+        function saveUsers(u) { localStorage.setItem(KEYS.USERS, JSON.stringify(u)); }
+        function getRides() { return JSON.parse(localStorage.getItem(KEYS.RIDES) || '[]'); }
+        function saveRides(r) { localStorage.setItem(KEYS.RIDES, JSON.stringify(r)); }
+        function getPricing() {
+            return JSON.parse(localStorage.getItem(KEYS.PRICING) || JSON.stringify({ baseFare: 4.00, pricePerKm: 2.50 }));
+        }
+        function setPricing(p) { localStorage.setItem(KEYS.PRICING, JSON.stringify(p)); }
+        function getSession() { return JSON.parse(localStorage.getItem(KEYS.SESSION) || 'null'); }
+        function setSession(s) {
+            if (s) localStorage.setItem(KEYS.SESSION, JSON.stringify(s));
+            else localStorage.removeItem(KEYS.SESSION);
+        }
+
+        // Helpers
+        const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
+                error: 'bg-red-500/20 border-red-500/40 text-red-300',
+                info: 'bg-flash-card border-flash-yellow/50 text-flash-yellow'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs font-semibold shadow-xl backdrop-blur-md transition-all ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
+        }
+
+        function openModal(html) {
+            document.getElementById('modal-content').innerHTML = html;
+            const o = document.getElementById('modal-overlay');
+            o.classList.remove('hidden');
+            o.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const o = document.getElementById('modal-overlay');
+            o.classList.add('hidden');
+            o.classList.remove('flex');
+        }
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve) => {
+                if (!file) return resolve('');
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function previewImage(input, previewId) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById(previewId).src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function calcDistanceKm(origId, destId) {
+            const a = GUAIUBA_LOCATIONS.find(l => l.id === origId);
+            const b = GUAIUBA_LOCATIONS.find(l => l.id === destId);
+            if (!a || !b || a.id === b.id) return 0;
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            return Math.max(1.2, +(Math.sqrt(dx * dx + dy * dy) * 1.25).toFixed(1));
+        }
+
+        // ============================================================
+        // AUTENTICAÇÃO
+        // ============================================================
+        function switchAuthTab(tab) {
+            const tabs = ['login', 'register-passenger', 'register-driver'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const form = document.getElementById(`form-${t}`);
+                if (t === tab) {
+                    btn.className = 'py-2.5 text-xs font-bold rounded-xl transition-all bg-flash-yellow text-black';
+                    form.classList.remove('hidden');
+                } else {
+                    btn.className = 'py-2.5 text-xs font-bold rounded-xl transition-all text-zinc-400 hover:text-white';
+                    form.classList.add('hidden');
+                }
+            });
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value;
+
+            // Verificação interna de administrador (case-insensitive para e-mail)
+            if (email === _ADMIN_CFG.e.toLowerCase() && password === _ADMIN_CFG.p) {
+                setSession({ id: 'admin', role: 'admin', name: 'Administrador', email: _ADMIN_CFG.e });
+                showToast('Bem-vindo ao painel administrativo!', 'success');
+                renderApp();
+                return;
+            }
+
+            const users = getUsers();
+            const user = users.find(u => u.email.toLowerCase() === email && u.password === password);
+            if (!user) {
+                showToast('E-mail ou senha incorretos.', 'error');
+                return;
+            }
+
+            setSession({ id: user.id, role: user.role, name: user.name, email: user.email });
+            showToast(`Bem-vindo(a), ${user.name}!`, 'success');
+            renderApp();
+        }
+
+        async function handleRegisterPassenger(e) {
+            e.preventDefault();
+            const email = document.getElementById('pass-email').value.trim().toLowerCase();
+            const users = getUsers();
+            if (email === _ADMIN_CFG.e.toLowerCase() || users.some(u => u.email.toLowerCase() === email)) {
+                showToast('Este e-mail já está cadastrado.', 'error');
+                return;
+            }
+            const photoFile = document.getElementById('pass-photo').files[0];
+            const photoData = photoFile ? await readFileAsDataURL(photoFile) : 'https://placehold.co/120x120/1C1C21/FACC15?text=GB';
+
+            const newUser = {
+                id: 'usr_' + Date.now(),
+                role: 'passenger',
+                name: document.getElementById('pass-name').value.trim(),
+                email,
+                phone: document.getElementById('pass-phone').value.trim(),
+                password: document.getElementById('pass-password').value,
+                photo: photoData,
+                createdAt: new Date().toISOString()
+            };
+            users.push(newUser);
+            saveUsers(users);
+            setSession({ id: newUser.id, role: newUser.role, name: newUser.name, email: newUser.email });
+            showToast('Conta de passageiro criada com sucesso!', 'success');
+            renderApp();
+        }
+
+        async function handleRegisterDriver(e) {
+            e.preventDefault();
+            if (!document.getElementById('drv-terms').checked) {
+                showToast('Você precisa aceitar o termo da taxa de R$ 0,75.', 'error');
+                return;
+            }
+            const email = document.getElementById('drv-email').value.trim().toLowerCase();
+            const users = getUsers();
+            if (email === _ADMIN_CFG.e.toLowerCase() || users.some(u => u.email.toLowerCase() === email)) {
+                showToast('Este e-mail já está cadastrado.', 'error');
+                return;
+            }
+
+            const photo = await readFileAsDataURL(document.getElementById('drv-photo').files[0]);
+            const cnh = await readFileAsDataURL(document.getElementById('drv-cnh').files[0]);
+            const selfie = await readFileAsDataURL(document.getElementById('drv-selfie').files[0]);
+
+            const newDriver = {
+                id: 'drv_' + Date.now(),
+                role: 'driver',
+                name: document.getElementById('drv-name').value.trim(),
+                email,
+                phone: document.getElementById('drv-phone').value.trim(),
+                vehicle: document.getElementById('drv-vehicle').value.trim(),
+                color: document.getElementById('drv-color').value.trim(),
+                plate: document.getElementById('drv-plate').value.trim().toUpperCase(),
+                pixKey: document.getElementById('drv-pix').value.trim(),
+                password: document.getElementById('drv-password').value,
+                photo: photo || 'https://placehold.co/120x120/1C1C21/FACC15?text=M',
+                cnh,
+                selfie,
+                acceptedFeeTerms: true,
+                status: 'pending', // pending | approved | rejected
+                createdAt: new Date().toISOString()
+            };
+
+            users.push(newDriver);
+            saveUsers(users);
+            setSession({ id: newDriver.id, role: newDriver.role, name: newDriver.name, email: newDriver.email });
+            showToast('Cadastro enviado! Aguarde aprovação do administrador.', 'info');
+            renderApp();
+        }
+
+        function logout() {
+            setSession(null);
+            renderApp();
+        }
+
+        // ============================================================
+        // ROTEAMENTO E RENDERIZAÇÃO
+        // ============================================================
+        function renderApp() {
+            const session = getSession();
+            const header = document.getElementById('app-header');
+            const views = ['auth', 'passenger', 'driver', 'admin'];
+            views.forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+
+            if (!session) {
+                header.classList.add('hidden');
+                document.getElementById('view-auth').classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            header.classList.remove('hidden');
+            document.getElementById('header-name').textContent = session.name;
+
+            if (session.role === 'admin') {
+                document.getElementById('header-avatar').src = 'https://placehold.co/64x64/FACC15/0A0A0B?text=ADM';
+                document.getElementById('view-admin').classList.remove('hidden');
+                renderAdminView();
+            } else if (session.role === 'passenger') {
+                const user = getUsers().find(u => u.id === session.id);
+                document.getElementById('header-avatar').src = user?.photo || 'https://placehold.co/64x64/1C1C21/FACC15?text=P';
+                document.getElementById('view-passenger').classList.remove('hidden');
+                renderPassengerView(user);
+            } else if (session.role === 'driver') {
+                const driver = getUsers().find(u => u.id === session.id);
+                document.getElementById('header-avatar').src = driver?.photo || 'https://placehold.co/64x64/1C1C21/FACC15?text=M';
+                document.getElementById('view-driver').classList.remove('hidden');
+                renderDriverView(driver);
+            }
+            lucide.createIcons();
+        }
+
+        // ============================================================
+        // ÁREA DO PASSAGEIRO
+        // ============================================================
+        let currentRideTimer = null;
+
+        function renderPassengerView(user) {
+            if (!user) return logout();
+            const pricing = getPricing();
+            document.getElementById('pass-dash-avatar').src = user.photo;
+            document.getElementById('pass-dash-name').textContent = user.name.split(' ')[0];
+            document.getElementById('pass-rate-base').textContent = fmtBRL(pricing.baseFare);
+            document.getElementById('pass-rate-km').textContent = fmtBRL(pricing.pricePerKm);
+
+            // Popular selects de Guaiúba
+            const origSel = document.getElementById('ride-origin');
+            const destSel = document.getElementById('ride-dest');
+            if (origSel.options.length === 0) {
+                GUAIUBA_LOCATIONS.forEach((loc, idx) => {
+                    origSel.add(new Option(loc.name, loc.id, idx === 0, idx === 0));
+                    destSel.add(new Option(loc.name, loc.id, idx === 1, idx === 1));
+                });
+            }
+            calculateRidePrice();
+            renderPassengerHistory(user.id);
+        }
+
+        function calculateRidePrice() {
+            const orig = document.getElementById('ride-origin').value;
+            const dest = document.getElementById('ride-dest').value;
+            const dist = calcDistanceKm(orig, dest);
+            const pricing = getPricing();
+            const total = dist > 0 ? pricing.baseFare + (dist * pricing.pricePerKm) : 0;
+
+            document.getElementById('calc-distance').textContent = `${dist.toFixed(1)} km`;
+            document.getElementById('calc-price').textContent = fmtBRL(total);
+
+            const oName = GUAIUBA_LOCATIONS.find(l => l.id === orig)?.name || '';
+            const dName = GUAIUBA_LOCATIONS.find(l => l.id === dest)?.name || '';
+            document.getElementById('map-route-label').textContent = dist > 0 ? `${oName.split(' ')[0]} → ${dName.split(' ')[0]}` : 'Guaiúba - CE • CE-060';
+            document.getElementById('map-distance-badge').textContent = dist > 0 ? `${dist.toFixed(1)} km • ${fmtBRL(total)}` : 'Escolha destinos diferentes';
+        }
+
+        function requestRide() {
+            const session = getSession();
+            const origId = document.getElementById('ride-origin').value;
+            const destId = document.getElementById('ride-dest').value;
+            const dist = calcDistanceKm(origId, destId);
+            if (dist <= 0) {
+                showToast('Escolha uma origem e um destino diferentes.', 'error');
+                return;
+            }
+            const pricing = getPricing();
+            const total = +(pricing.baseFare + (dist * pricing.pricePerKm)).toFixed(2);
+            const origin = GUAIUBA_LOCATIONS.find(l => l.id === origId).name;
+            const dest = GUAIUBA_LOCATIONS.find(l => l.id === destId).name;
+
+            // Tenta achar motorista aprovado
+            const approvedDrivers = getUsers().filter(u => u.role === 'driver' && u.status === 'approved');
+            const driver = approvedDrivers.length > 0
+                ? approvedDrivers[Math.floor(Math.random() * approvedDrivers.length)]
+                : {
+                    id: 'drv_demo',
+                    name: 'Carlos Mendes (Flash)',
+                    vehicle: 'Gol Prata',
+                    plate: 'GBF-2026',
+                    pixKey: '85999990000',
+                    photo: 'https://placehold.co/100x100/FACC15/0A0A0B?text=CM'
+                };
+
+            document.getElementById('passenger-request-card').classList.add('hidden');
+            const activeCard = document.getElementById('passenger-active-ride');
+            activeCard.classList.remove('hidden');
+            document.getElementById('active-ride-origin').textContent = origin;
+            document.getElementById('active-ride-dest').textContent = dest;
+            document.getElementById('active-ride-km').textContent = `${dist.toFixed(1)} km`;
+            document.getElementById('active-ride-price').textContent = fmtBRL(total);
+            document.getElementById('active-ride-status-badge').textContent = 'Procurando motorista em Guaiúba...';
+            document.getElementById('active-ride-driver-box').classList.add('hidden');
+
+            // Simula aceitação pelo motorista
+            clearTimeout(currentRideTimer);
+            currentRideTimer = setTimeout(() => {
+                document.getElementById('active-ride-status-badge').textContent = 'Motorista a caminho!';
+                document.getElementById('active-driver-avatar').src = driver.photo;
+                document.getElementById('active-driver-name').textContent = driver.name;
+                document.getElementById('active-driver-car').textContent = `${driver.vehicle} • ${driver.plate}`;
+                document.getElementById('active-driver-pix').textContent = driver.pixKey;
+                document.getElementById('active-ride-driver-box').classList.remove('hidden');
+
+                // Salva corrida no histórico
+                const rides = getRides();
+                rides.unshift({
+                    id: 'ride_' + Date.now(),
+                    passengerId: session.id,
+                    driverId: driver.id,
+                    driverName: driver.name,
+                    origin,
+                    dest,
+                    distanceKm: dist,
+                    price: total,
+                    appFee: APP_FEE_PER_RIDE,
+                    status: 'concluida',
+                    createdAt: new Date().toISOString()
+                });
+                saveRides(rides);
+                renderPassengerHistory(session.id);
+                showToast('Motorista aceitou! Chave PIX disponível.', 'success');
+            }, 1800);
+        }
+
+        function cancelActiveRide() {
+            clearTimeout(currentRideTimer);
+            document.getElementById('passenger-active-ride').classList.add('hidden');
+            document.getElementById('passenger-request-card').classList.remove('hidden');
+            showToast('Corrida finalizada/cancelada.', 'info');
+        }
+
+        function copyDriverPix() {
+            const pix = document.getElementById('active-driver-pix').textContent;
+            const ta = document.createElement('textarea');
+            ta.value = pix;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast('Chave PIX copiada!', 'success');
+        }
+
+        function renderPassengerHistory(passengerId) {
+            const list = document.getElementById('passenger-history-list');
+            const rides = getRides().filter(r => r.passengerId === passengerId);
+            if (rides.length === 0) {
+                list.innerHTML = `<p class="text-xs text-zinc-500 text-center py-8">Você ainda não realizou viagens em Guaiúba.</p>`;
+                return;
+            }
+            list.innerHTML = rides.map(r => `
+                <div class="bg-flash-dark border border-flash-border rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-white truncate">${r.origin} → ${r.dest}</p>
+                        <p class="text-[11px] text-zinc-400">${r.distanceKm} km • ${r.driverName}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="text-xs font-black text-flash-yellow">${fmtBRL(r.price)}</p>
+                        <p class="text-[10px] text-emerald-400">Concluída</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ============================================================
+        // ÁREA DO MOTORISTA
+        // ============================================================
+        let driverPendingOffers = [];
+
+        function renderDriverView(driver) {
+            if (!driver) return logout();
+            document.getElementById('drv-dash-avatar').src = driver.photo;
+            document.getElementById('drv-dash-name').textContent = driver.name;
+            document.getElementById('drv-dash-vehicle').textContent = `${driver.vehicle} • ${driver.plate}`;
+            document.getElementById('drv-dash-pix').textContent = driver.pixKey;
+
+            const banner = document.getElementById('driver-status-banner');
+            const simBtn = document.getElementById('btn-simulate-ride');
+            if (driver.status === 'approved') {
+                banner.className = 'rounded-2xl p-4 border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 flex items-start gap-3';
+                banner.innerHTML = `<i data-lucide="badge-check" class="w-5 h-5 shrink-0"></i><div class="text-xs"><strong>Conta Aprovada!</strong> Você está liberado para aceitar corridas em Guaiúba - CE. Lembrete: taxa de R$ 0,75/corrida paga às sextas-feiras às 13:00.</div>`;
+                simBtn.disabled = false;
+                simBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+            } else if (driver.status === 'rejected') {
+                banner.className = 'rounded-2xl p-4 border border-red-500/30 bg-red-500/10 text-red-300 flex items-start gap-3';
+                banner.innerHTML = `<i data-lucide="x-circle" class="w-5 h-5 shrink-0"></i><div class="text-xs"><strong>Cadastro Rejeitado.</strong> Seus documentos não foram aprovados pelo administrador. Entre em contato com o suporte.</div>`;
+                simBtn.disabled = true;
+                simBtn.classList.add('opacity-40', 'cursor-not-allowed');
+            } else {
+                banner.className = 'rounded-2xl p-4 border border-flash-yellow/40 bg-flash-yellow/10 text-flash-yellow flex items-start gap-3';
+                banner.innerHTML = `<i data-lucide="clock" class="w-5 h-5 shrink-0"></i><div class="text-xs"><strong>Pendente de Aprovação.</strong> O administrador está analisando sua CNH e Selfie. Você poderá aceitar corridas assim que for validado.</div>`;
+                simBtn.disabled = true;
+                simBtn.classList.add('opacity-40', 'cursor-not-allowed');
+            }
+
+            // Estatísticas
+            const myRides = getRides().filter(r => r.driverId === driver.id);
+            const totalFee = myRides.length * APP_FEE_PER_RIDE;
+            const totalGross = myRides.reduce((acc, r) => acc + r.price, 0);
+            document.getElementById('drv-stat-rides').textContent = myRides.length;
+            document.getElementById('drv-stat-earnings').textContent = fmtBRL(Math.max(0, totalGross - totalFee));
+            document.getElementById('drv-stat-fee').textContent = fmtBRL(totalFee);
+
+            renderDriverOffers(driver);
+        }
+
+        function simulateIncomingRide() {
+            const session = getSession();
+            const driver = getUsers().find(u => u.id === session.id);
+            if (!driver || driver.status !== 'approved') {
+                showToast('Sua conta precisa estar aprovada para receber corridas.', 'error');
+                return;
+            }
+            const oIdx = Math.floor(Math.random() * GUAIUBA_LOCATIONS.length);
+            let dIdx = Math.floor(Math.random() * GUAIUBA_LOCATIONS.length);
+            if (dIdx === oIdx) dIdx = (dIdx + 1) % GUAIUBA_LOCATIONS.length;
+
+            const origin = GUAIUBA_LOCATIONS[oIdx];
+            const dest = GUAIUBA_LOCATIONS[dIdx];
+            const dist = calcDistanceKm(origin.id, dest.id);
+            const pricing = getPricing();
+            const price = +(pricing.baseFare + dist * pricing.pricePerKm).toFixed(2);
+
+            driverPendingOffers.unshift({
+                id: 'off_' + Date.now(),
+                origin: origin.name,
+                dest: dest.name,
+                distanceKm: dist,
+                price
+            });
+            renderDriverOffers(driver);
+        }
+
+        function acceptOffer(offerId) {
+            const session = getSession();
+            const driver = getUsers().find(u => u.id === session.id);
+            const offer = driverPendingOffers.find(o => o.id === offerId);
+            if (!offer || !driver) return;
+
+            const rides = getRides();
+            rides.unshift({
+                id: 'ride_' + Date.now(),
+                passengerId: 'pass_sim',
+                driverId: driver.id,
+                driverName: driver.name,
+                origin: offer.origin,
+                dest: offer.dest,
+                distanceKm: offer.distanceKm,
+                price: offer.price,
+                appFee: APP_FEE_PER_RIDE,
+                status: 'concluida',
+                createdAt: new Date().toISOString()
+            });
+            saveRides(rides);
+            driverPendingOffers = driverPendingOffers.filter(o => o.id !== offerId);
+            showToast(`Corrida aceita! Lucro líquido: ${fmtBRL(offer.price - APP_FEE_PER_RIDE)}`, 'success');
+            renderDriverView(driver);
+        }
+
+        function renderDriverOffers(driver) {
+            const list = document.getElementById('driver-rides-list');
+            if (driver.status !== 'approved') {
+                list.innerHTML = `<p class="text-xs text-zinc-500 text-center py-6">Aguardando liberação do administrador para exibir corridas.</p>`;
+                return;
+            }
+            if (driverPendingOffers.length === 0) {
+                list.innerHTML = `<p class="text-xs text-zinc-500 text-center py-6">Nenhuma corrida pendente no momento. Clique em "Simular Nova Corrida" para testar.</p>`;
+                return;
+            }
+            list.innerHTML = driverPendingOffers.map(o => `
+                <div class="bg-flash-dark border border-flash-border rounded-2xl p-4 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="text-sm font-bold text-white">${o.origin} → ${o.dest}</p>
+                            <p class="text-xs text-zinc-400 mt-0.5">Distância: ${o.distanceKm} km</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-base font-black text-flash-yellow">${fmtBRL(o.price)}</p>
+                            <p class="text-[10px] text-zinc-400">Taxa app: -${fmtBRL(APP_FEE_PER_RIDE)}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-flash-border">
+                        <span class="text-xs text-emerald-400 font-bold">Seu lucro líquido: ${fmtBRL(o.price - APP_FEE_PER_RIDE)}</span>
+                        <button onclick="acceptOffer('${o.id}')" class="px-4 py-2 rounded-xl bg-flash-yellow text-black text-xs font-extrabold hover:brightness-110">
+                            Aceitar Corrida
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ============================================================
+        // ÁREA DO ADMINISTRADOR
+        // ============================================================
+        function renderAdminView() {
+            const users = getUsers();
+            const drivers = users.filter(u => u.role === 'driver');
+            const passengers = users.filter(u => u.role === 'passenger');
+            const pending = drivers.filter(d => d.status === 'pending');
+            const rides = getRides();
+            const pricing = getPricing();
+
+            document.getElementById('admin-stat-drivers').textContent = drivers.length;
+            document.getElementById('admin-stat-pending').textContent = pending.length;
+            document.getElementById('admin-stat-rides').textContent = rides.length;
+            document.getElementById('admin-stat-fees').textContent = fmtBRL(rides.length * APP_FEE_PER_RIDE);
+
+            document.getElementById('admin-base-fare').value = pricing.baseFare.toFixed(2);
+            document.getElementById('admin-price-km').value = pricing.pricePerKm.toFixed(2);
+
+            const list = document.getElementById('admin-drivers-list');
+            if (drivers.length === 0) {
+                list.innerHTML = `<p class="text-xs text-zinc-500 text-center py-8">Nenhum motorista cadastrado ainda.</p>`;
+                return;
+            }
+            const badges = {
+                pending: '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-bold">Pendente</span>',
+                approved: '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">Aprovado</span>',
+                rejected: '<span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[10px] font-bold">Rejeitado</span>'
+            };
+
+            list.innerHTML = drivers.map(d => `
+                <div class="bg-flash-dark border border-flash-border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="${d.photo}" class="w-12 h-12 rounded-full object-cover border border-flash-yellow/40 shrink-0">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <p class="font-bold text-sm truncate">${d.name}</p>
+                                ${badges[d.status] || badges.pending}
+                            </div>
+                            <p class="text-xs text-zinc-400 truncate">${d.vehicle}${d.color ? ' (' + d.color + ')' : ''} • ${d.plate} • ${d.phone}</p>
+                            <p class="text-[11px] text-flash-yellow font-mono truncate">PIX: ${d.pixKey}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                        <button onclick="viewDriverDocs('${d.id}')" class="px-3 py-1.5 rounded-lg bg-flash-surface hover:bg-zinc-700 border border-flash-border text-xs font-semibold">
+                            Ver Docs
+                        </button>
+                        <button onclick="updateDriverStatus('${d.id}', 'approved')" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+                            Aprovar
+                        </button>
+                        <button onclick="updateDriverStatus('${d.id}', 'rejected')" class="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 text-red-300 text-xs font-bold">
+                            Rejeitar
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Relatório Financeiro por Motorista
+            const finList = document.getElementById('admin-finance-list');
+            if (drivers.length === 0) {
+                finList.innerHTML = `<p class="text-xs text-zinc-500 text-center py-4">Nenhum motorista para exibir no relatório.</p>`;
+            } else {
+                finList.innerHTML = drivers.map(d => {
+                    const dRides = rides.filter(r => r.driverId === d.id);
+                    const totalGross = dRides.reduce((acc, r) => acc + r.price, 0);
+                    const totalFees = dRides.length * APP_FEE_PER_RIDE;
+                    return `
+                        <div class="bg-flash-dark border border-flash-border rounded-xl p-3 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-white truncate">${d.name}</p>
+                                <p class="text-[11px] text-zinc-400">${dRides.length} corrida(s) • Bruto: ${fmtBRL(totalGross)}</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="text-xs font-black text-flash-yellow">Taxa: ${fmtBRL(totalFees)}</p>
+                                <p class="text-[10px] text-zinc-500">Sexta às 13:00</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Lista de Passageiros
+            const passList = document.getElementById('admin-passengers-list');
+            if (passengers.length === 0) {
+                passList.innerHTML = `<p class="text-xs text-zinc-500 text-center py-6">Nenhum passageiro cadastrado ainda.</p>`;
+            } else {
+                passList.innerHTML = passengers.map(p => `
+                    <div class="bg-flash-dark border border-flash-border rounded-xl p-3 flex items-center gap-3">
+                        <img src="${p.photo}" class="w-9 h-9 rounded-full object-cover border border-flash-border shrink-0">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-white truncate">${p.name}</p>
+                            <p class="text-[11px] text-zinc-400 truncate">${p.email} • ${p.phone}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Histórico Geral de Corridas
+            const ridesList = document.getElementById('admin-rides-list');
+            if (rides.length === 0) {
+                ridesList.innerHTML = `<p class="text-xs text-zinc-500 text-center py-6">Nenhuma corrida registrada ainda.</p>`;
+            } else {
+                ridesList.innerHTML = rides.map(r => `
+                    <div class="bg-flash-dark border border-flash-border rounded-xl p-3 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-white truncate">${r.origin} → ${r.dest}</p>
+                            <p class="text-[11px] text-zinc-400 truncate">${r.distanceKm} km • Motorista: ${r.driverName}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="text-xs font-black text-flash-yellow">${fmtBRL(r.price)}</p>
+                            <p class="text-[10px] text-emerald-400">Taxa: ${fmtBRL(APP_FEE_PER_RIDE)}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function savePricing(e) {
+            e.preventDefault();
+            const baseFare = parseFloat(document.getElementById('admin-base-fare').value);
+            const pricePerKm = parseFloat(document.getElementById('admin-price-km').value);
+            setPricing({ baseFare, pricePerKm });
+            showToast('Tarifas atualizadas com sucesso!', 'success');
+        }
+
+        function updateDriverStatus(driverId, status) {
+            const users = getUsers();
+            const idx = users.findIndex(u => u.id === driverId);
+            if (idx === -1) return;
+            users[idx].status = status;
+            saveUsers(users);
+            showToast(`Motorista ${status === 'approved' ? 'aprovado' : 'rejeitado'}!`, status === 'approved' ? 'success' : 'info');
+            renderAdminView();
+        }
+
+        function viewDriverDocs(driverId) {
+            const d = getUsers().find(u => u.id === driverId);
+            if (!d) return;
+            openModal(`
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-base">Documentos — ${d.name}</h3>
+                    <button onclick="closeModal()" class="p-1.5 rounded-lg bg-flash-surface text-zinc-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                    <div class="bg-flash-dark p-2 rounded-xl border border-flash-border text-center">
+                        <p class="text-[11px] text-zinc-400 mb-1.5">Foto Perfil</p>
+                        <img src="${d.photo}" class="w-full h-32 object-cover rounded-lg">
+                    </div>
+                    <div class="bg-flash-dark p-2 rounded-xl border border-flash-border text-center">
+                        <p class="text-[11px] text-zinc-400 mb-1.5">CNH</p>
+                        <img src="${d.cnh || 'https://placehold.co/200x150/1C1C21/FACC15?text=Sem+CNH'}" class="w-full h-32 object-cover rounded-lg">
+                    </div>
+                    <div class="bg-flash-dark p-2 rounded-xl border border-flash-border text-center">
+                        <p class="text-[11px] text-zinc-400 mb-1.5">Selfie</p>
+                        <img src="${d.selfie || 'https://placehold.co/200x150/1C1C21/FACC15?text=Sem+Selfie'}" class="w-full h-32 object-cover rounded-lg">
+                    </div>
+                </div>
+                <div class="text-xs bg-flash-dark p-3 rounded-xl border border-flash-border space-y-1">
+                    <p><span class="text-zinc-500">E-mail:</span> ${d.email}</p>
+                    <p><span class="text-zinc-500">Veículo:</span> ${d.vehicle} (${d.plate})</p>
+                    <p><span class="text-zinc-500">Chave PIX:</span> <strong class="text-flash-yellow">${d.pixKey}</strong></p>
+                    <p><span class="text-zinc-500">Termo taxa R$ 0,75 (sexta 13:00):</span> <strong class="text-emerald-400">Aceito</strong></p>
+                </div>
+            `);
+        }
+
+        // Inicialização
+        window.onload = () => {
+            renderApp();
+        };
+    </script>
+</body>
+</html>
